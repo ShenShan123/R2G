@@ -1,0 +1,129 @@
+# Complete 11-Task Specification, Five-View Registry, and Model Families for R2G2.0-PPA
+version: r2g2_ppa_tasks_v1
+
+views:
+  B: {description: "Full 4-partite heterogeneous graph (gate, pin, net, io_pin)", rel_nodes: 1.00, gate_to_gate_hops: 4}
+  C: {description: "Pin-as-edge bipartite graph (gate, net, io_pin)", rel_nodes: 0.38, gate_to_gate_hops: 2}
+  D: {description: "Net-as-edge gate-pin graph (gate, pin, io_pin)", rel_nodes: 0.80, gate_to_gate_hops: 3}
+  E: {description: "Dual edgeified pure pin-arc graph (pin, io_pin; 39D cell_arc)", rel_nodes: 0.62, gate_to_gate_hops: 2}
+  F: {description: "Compact gate-level graph (gate, io_pin; 42D net_connection)", rel_nodes: 0.17, gate_to_gate_hops: 1}
+
+tasks:
+  # 7 Graph-Level PPA & Feasibility Tasks
+  total_wirelength:
+    level: graph
+    raw_key: total_wirelength_um
+    unit: um
+    normalization: log_ratio_vs_cfg0   # log((y + 1e-6) / (y0 + 1e-6))
+    metric: R2_and_Kendall_tau
+    valid_views: [B, C, D, E, F]
+
+  total_area:
+    level: graph
+    raw_key: core_area_um2
+    unit: um2
+    normalization: log_ratio_vs_cfg0
+    metric: R2_and_Kendall_tau
+    valid_views: [B, C, D, E, F]
+
+  total_power:
+    level: graph
+    raw_key: total_power_mw
+    unit: mW
+    normalization: log_ratio_vs_cfg0
+    metric: R2_and_Kendall_tau
+    valid_views: [B, C, D, E, F]
+    note: "Iso-frequency signoff at T_base; absolute power can also be reconstructed via 35D gate-level cell_power sum."
+
+  wns:
+    level: graph
+    raw_key: wns_ns
+    unit: ns
+    normalization: div_t_base          # y / T_base
+    metric: R2_and_Kendall_tau
+    valid_views: [B, C, D, E, F]
+
+  tns:
+    level: graph
+    raw_key: tns_ns
+    unit: ns
+    normalization: signed_log1p_div_t_base  # sign(y/T_base) * log1p(|y/T_base|)
+    metric: R2_and_Kendall_tau
+    valid_views: [B, C, D, E, F]
+
+  gcell_percentage:
+    level: graph
+    raw_key: gcell_percentage
+    unit: percent
+    normalization: div_100             # y / 100.0
+    metric: R2_and_Kendall_tau
+    valid_views: [B, C, D, E, F]
+
+  drc:
+    level: graph
+    raw_key: drc_infeasible
+    unit: binary
+    normalization: binary_01           # 1 if (status != OK or drc > 0) else 0
+    is_binary: true
+    metric: AUROC_and_AP
+    valid_views: [B, C, D, E, F]
+
+  # 4 Entity-Level (Local Field) Tasks
+  cell_area:
+    level: gate
+    raw_key: cell_area_um2
+    mask_key: cell_area_valid
+    unit: um2
+    normalization: log1p_um2           # log1p(y_um2)
+    metric: R2_and_MAE
+    valid_views: [B, C, D, E, F]
+
+  cell_power:
+    level: gate
+    raw_key: cell_power_uw
+    mask_key: cell_power_valid
+    unit: uW
+    normalization: log1p_uw            # log1p(y_uW), residual anchored on gate.x col 28 (ps_log1p_in_tot_uw)
+    metric: R2_and_MAE
+    valid_views: [B, C, D, E, F]
+
+  net_routed_wl:
+    level: wl_group
+    raw_key: net_routed_wl_um
+    mask_key: net_routed_wl_task_mask
+    unit: um
+    normalization: log1p_um            # log1p(y_um)
+    metric: R2_and_MAE
+    valid_views: [B, C, D, E, F]
+
+  congestion:
+    level: gate
+    raw_key: congestion
+    mask_key: congestion_valid
+    unit: dimensionless
+    normalization: sqrt                # sqrt(max(y, 0)); also supports Post-GP stage & L0_Raw / L1_2Hop / L2_4Hop
+    metric: R2_and_AUROC_top15
+    valid_views: [B, C, D, E, F]
+
+models:
+  unified_12_gnn:
+    - GINE
+    - GAT
+    - ResGatedGCN
+    - HAN
+    - HGT
+    - RGCN
+    - GINE+GT
+    - GAT+GT
+    - ResGatedGCN+GT
+    - HAN+GT
+    - HGT+GT
+    - RGCN+GT
+  specialized_gnn:
+    - DecoupledPhysicsSurrogate
+    - DecoupledDualGraphGNN
+  nongraph_baselines:
+    - Strong_GBDT
+    - FiLM_DeepSets
+    - Dilated_1D_ResCNN
+    - Pure_Transformer

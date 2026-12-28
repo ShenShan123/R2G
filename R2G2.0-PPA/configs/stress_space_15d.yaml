@@ -1,0 +1,75 @@
+# R2G2.0-PPA-Stress (Industrial Pure-Violation v2.2) 15D Stress Configuration Space & Corpus Spec
+version: industrial_stress_v2.2
+min_base_gates_floor: 10000
+
+pure_violation_retention_policy:
+  keep_if_any:
+    - "status != 'OK' (physical PnR failure / timeout)"
+    - "drc > 0 (post-route physical DRC violation)"
+    - "wns_norm < -0.05 (significant setup timing violation > 5% of T_stress)"
+
+corpus_inventory:
+  total_designs: 88
+  total_5view_graphs: 440
+  total_base_gates: 5320894
+  total_hard_sram_macros: 380
+  total_violation_configs: 850
+  ok_violated_configs: 445
+  hard_fail_configs: 405
+  scale_distribution:
+    10K_20K: 39
+    20K_50K: 32
+    50K_100K: 10
+    100K_500K: 5
+    1M_plus_SoC: 2
+  split_counts:
+    train: 39
+    val: 13
+    test: 17
+    ood_holdout: 19
+
+adaptive_timing_stress:
+  io_delay_ratio: 0.15
+  by_scale:
+    R2_10k_100k:
+      synth_multiplier: 0.90
+      min_period_ns: 0.30
+    R3_100k_plus:
+      synth_multiplier: 0.95
+      min_period_ns: 0.40
+
+# 15D Stress Parameter Ordering (First 10D align with Core 10D space; 11-15D add routing/DRC/timing stress knobs)
+parameters_15d:
+  - {idx: 0,  name: CORE_UTILIZATION,                   type: int,   low: 35,   high: 88,   norm: minmax}
+  - {idx: 1,  name: CORE_ASPECT_RATIO,                  type: float, low: 0.5,  high: 2.0,  norm: log_minmax}
+  - {idx: 2,  name: CLOCK_PERIOD_SCALE,                 type: float, low: 0.65, high: 1.20, norm: minmax}
+  - {idx: 3,  name: PLACE_DENSITY_LB_ADDON,             type: float, low: 0.00, high: 0.30, norm: minmax}
+  - {idx: 4,  name: CELL_PAD_IN_SITES_GLOBAL_PLACEMENT, type: int,   low: 0,    high: 4,    norm: minmax}
+  - {idx: 5,  name: CELL_PAD_IN_SITES_DETAIL_PLACEMENT, type: int,   low: 0,    high: 4,    norm: minmax}
+  - {idx: 6,  name: TNS_END_PERCENT,                    type: int,   low: 0,    high: 100,  norm: minmax}
+  - {idx: 7,  name: CTS_CLUSTER_SIZE,                   type: int,   low: 10,   high: 45,   norm: minmax}
+  - {idx: 8,  name: CTS_CLUSTER_DIAMETER,               type: int,   low: 40,   high: 160,  norm: minmax}
+  - {idx: 9,  name: ROUTING_LAYER_ADJUSTMENT,           type: float, low: 0.10, high: 0.75, norm: minmax}
+  - {idx: 10, name: MAX_ROUTING_LAYER_ID,               type: int,   low: 3,    high: 10,   norm: minmax}
+  - {idx: 11, name: DETAILED_ROUTE_END_ITERATION,       type: int,   low: 2,    high: 12,   norm: minmax}
+  - {idx: 12, name: SETUP_SLACK_MARGIN_RATIO,           type: float, low: 0.00, high: 0.25, norm: minmax}
+  - {idx: 13, name: RECOVER_POWER,                      type: int,   low: 0,    high: 100,  norm: minmax}
+  - {idx: 14, name: SKIP_GATE_CLONING,                  type: int,   low: 0,    high: 1,    norm: minmax}
+
+layer_stack_profiles:
+  3:  {MAX_ROUTING_LAYER: metal3}
+  4:  {MAX_ROUTING_LAYER: metal4}
+  5:  {MAX_ROUTING_LAYER: metal5}
+  6:  {MAX_ROUTING_LAYER: metal6}
+  7:  {MAX_ROUTING_LAYER: metal7}
+  8:  {MAX_ROUTING_LAYER: metal8}
+  10: {MAX_ROUTING_LAYER: metal10}
+
+external_industrial_rtl_sources:
+  - {name: biriscv_core,          top: riscv_core,                repo: "ultraembedded/biriscv",  license: "Apache-2.0", gates: 57539,   macros: 0,   split: test}
+  - {name: openc906_vpu,          top: aq_vpu_top,                repo: "T-head-Semi/openc906",   license: "Apache-2.0", gates: 91725,   macros: 0,   split: ood_holdout}
+  - {name: cvfpu_simd64,          top: cvfpu_simd64_top,          repo: "openhwgroup/cvfpu",      license: "Apache-2.0", gates: 104332,  macros: 0,   split: ood_holdout}
+  - {name: mor1kx_cappuccino_fpu, top: mor1kx_cappuccino_fpu_top, repo: "openrisc/mor1kx",        license: "OHWL",       gates: 114227,  macros: 0,   split: ood_holdout}
+  - {name: nvdla_cmac_core,       top: nvdla_cmac_core_top,       repo: "nvdla/hw",               license: "NVDLA-OHWL", gates: 153569,  macros: 0,   split: test}
+  - {name: bp_quad,               top: bsg_chip,                  repo: "TILOS / BlackParrot",    license: "BSD-3-Clause", gates: 1193439, macros: 220, split: ood_holdout}
+  - {name: mempool_group,         top: mempool_group,             repo: "TILOS / PULP MemPool",   license: "SHL-0.51",   gates: 1276560, macros: 160, split: ood_holdout}

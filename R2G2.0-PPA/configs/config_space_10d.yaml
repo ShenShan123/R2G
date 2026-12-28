@@ -1,0 +1,146 @@
+# Unified 10D OpenROAD-flow-scripts (ORFS) Backend Configuration Space for R2G2.0-PPA-Core
+# Note: The NanGate45 platform config.mk defines `PLACE_DENSITY ?= 0.30`. To prevent silent
+# override of PLACE_DENSITY_LB_ADDON, the renderer explicitly emits:
+#   PLACE_DENSITY = min(0.92, max(CORE_UTILIZATION/100 + PLACE_DENSITY_LB_ADDON, inflated_util + 0.03))
+
+version: config_space_10d_v1
+sampling_seed: 20261122
+
+sampling_counts_per_design:
+  # 1 default baseline (cfg_0) + (K - 1) feasible Latin Hypercube Sampling (LHS) configs
+  R1_50_9945: 5
+  R2_10010_99851: 6
+  R3_100012_3231241: 6
+
+# Default baseline configuration cfg_0 (used for iso-frequency anchor T_base and log-ratio scaling y_0)
+default_baseline_cfg0:
+  CORE_UTILIZATION: 45
+  CORE_ASPECT_RATIO: 1.0
+  CLOCK_PERIOD_SCALE: 1.0
+  PLACE_DENSITY_LB_ADDON: 0.10
+  CELL_PAD_IN_SITES_GLOBAL_PLACEMENT: 2
+  CELL_PAD_IN_SITES_DETAIL_PLACEMENT: 1
+  TNS_END_PERCENT: 100
+  CTS_CLUSTER_SIZE: 20
+  CTS_CLUSTER_DIAMETER: 100
+  ROUTING_LAYER_ADJUSTMENT: 0.30
+
+# Fixed 10D parameter ordering corresponding to conditioning vector x_cond in [0, 1]^10
+parameters:
+  - idx: 0
+    id: x1
+    name: CORE_UTILIZATION
+    stage: floorplan
+    type: int
+    low: 20
+    high: 70
+    norm: minmax
+    unit: percent
+
+  - idx: 1
+    id: x2
+    name: CORE_ASPECT_RATIO
+    stage: floorplan
+    type: float
+    low: 0.5
+    high: 2.0
+    norm: log_minmax
+    unit: ratio
+
+  - idx: 2
+    id: x3
+    name: CLOCK_PERIOD_SCALE
+    orfs_target: CLOCK_PERIOD
+    stage: timing_constraint
+    type: float
+    low: 0.80
+    high: 1.25
+    norm: minmax
+    unit: multiplier_of_T_base
+
+  - idx: 3
+    id: x4
+    name: PLACE_DENSITY_LB_ADDON
+    stage: placement
+    type: float
+    low: 0.00
+    high: 0.30
+    norm: minmax
+    unit: density_delta
+
+  - idx: 4
+    id: x5
+    name: CELL_PAD_IN_SITES_GLOBAL_PLACEMENT
+    stage: placement
+    type: int
+    low: 0
+    high: 4
+    norm: minmax
+    unit: sites
+
+  - idx: 5
+    id: x6
+    name: CELL_PAD_IN_SITES_DETAIL_PLACEMENT
+    stage: placement
+    type: int
+    low: 0
+    high: 4
+    norm: minmax
+    unit: sites
+
+  - idx: 6
+    id: x7
+    name: TNS_END_PERCENT
+    stage: placement_opt
+    type: int
+    low: 0
+    high: 100
+    norm: minmax
+    unit: percent
+
+  - idx: 7
+    id: x8
+    name: CTS_CLUSTER_SIZE
+    stage: cts
+    type: int
+    low: 10
+    high: 40
+    norm: minmax
+    unit: sinks
+
+  - idx: 8
+    id: x9
+    name: CTS_CLUSTER_DIAMETER
+    stage: cts
+    type: int
+    low: 50
+    high: 150
+    norm: minmax
+    unit: um
+
+  - idx: 9
+    id: x10
+    name: ROUTING_LAYER_ADJUSTMENT
+    stage: routing
+    type: float
+    low: 0.10
+    high: 0.70
+    norm: minmax
+    unit: fraction
+
+# Six mandatory physical feasibility guardrails applied during sampling and config rendering
+feasibility_rules:
+  # Guardrail 1: Effective placement density cap (CORE_UTIL/100 + PLACE_DENSITY_LB_ADDON <= 0.92)
+  max_effective_place_density: 0.92
+  # Guardrail 2: Cell-padding inflated utilization cap for NanGate45 (avg cell width ~5.5 sites)
+  # Prevents GPL-0301 overflow (>100%) and DPL-0036 legalization failures
+  avg_cell_width_sites: 5.5
+  max_inflated_utilization: 0.84
+  # Guardrail 3: Minimum core side length >= 38.0 um (accommodates NanGate45 metal4 PDN straps)
+  min_core_side_um: 38.0
+  # Guardrail 4: Minimum die perimeter per top-level IO pin >= 0.70 um (prevents PPL-0024)
+  min_perim_per_iopin_um: 0.70
+  # Guardrail 5: Detail-placement padding cannot exceed global-placement padding by more than 1 site
+  max_dp_pad_exceed_gp_pad: 1
+  # Guardrail 6: Explicitly emit PLACE_DENSITY in config.mk to override the platform default
+  override_platform_place_density: true
