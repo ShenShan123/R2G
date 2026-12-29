@@ -2,6 +2,10 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Release](https://img.shields.io/badge/Dataset_Release-r2g2.0--ppa--v1-green.svg)](https://github.com/ShenShan123/R2G/releases/tag/r2g2.0-ppa-v1)
+[![HF Datasets](https://img.shields.io/badge/HuggingFace-R2G__datasets-yellow.svg)](https://huggingface.co/datasets/stomlvforever/R2G_datasets)
+[![HF Models](https://img.shields.io/badge/HuggingFace-R2G__models-blue.svg)](https://huggingface.co/stomlvforever/R2G_models)
+[![Project Page](https://img.shields.io/badge/MemLab-Project_Page-0b5fff.svg)](https://memlab.njust.edu.cn/project-r2g.html)
+[![CVPR 2026](https://img.shields.io/badge/CVPR_2026-IEEE_Xplore-00629b.svg)](https://ieeexplore.ieee.org/document/11787046/)
 [![PyTorch Geometric](https://img.shields.io/badge/PyG-5_Views_(B--F)-orange.svg)](R2G2.0-PPA/data_pipeline/README.md)
 
 **R2G2.0-PPA** extends our CVPR 2026 multi-view circuit graph representation framework into a full-scale, configuration-conditioned **Post-Synthesis Power, Performance, Area (PPA), Congestion, and Physical Feasibility** benchmark built on OpenROAD / NanGate45.
@@ -13,7 +17,7 @@ This release provides:
 2. **End-to-End Lossless Five-View Graph Conversion & Feature Pipeline**: Standalone pure-Python/TCL scripts converting Yosys synthesized netlists, Liberty `.lib`, LEF, and zero-wireload OpenSTA reports into Views **B / C / D / E / F**, 10D post-synthesis power features, 11-task post-route labels, and Post-GP physical feature packs.
 3. **Unified 11-Task Predictor Suite**: Equal-parameter (**300K ± 5%**) multi-view implementations of **12 GNN & Graph Transformer (`+GT`) architectures**, a **Decoupled Physics-Informed Multi-View GNN**, a **Dual-Graph Pure GNN** for Post-Synth / Post-GP congestion prediction (`L0_Raw / L1_2Hop / L2_4Hop`), and **4 cross-paradigm non-graph baselines** (`Strong_GBDT`, `FiLM_DeepSets`, `Dilated_1D_ResCNN`, `Pure_Transformer`).
 
-> **Note on Reproducibility & Release Scope**: This repository provides clean source code, lossless 5-view graph conversion pipelines, configuration definitions, sanitized split/release manifests, and both packaged datasets. Experimental training logs, manuscript metric tables, and pretrained checkpoints are intentionally excluded from this release.
+> **Note on Reproducibility & Release Scope**: This repository provides clean source code, lossless 5-view graph conversion pipelines, configuration definitions, and sanitized split/release manifests. Experimental training logs and unpublished manuscript metric tables are intentionally excluded from this release. Pretrained model checkpoints are hosted separately on Hugging Face ([`stomlvforever/R2G_models`](https://huggingface.co/stomlvforever/R2G_models)), and dataset archives are available on both GitHub Releases and Hugging Face ([`stomlvforever/R2G_datasets`](https://huggingface.co/datasets/stomlvforever/R2G_datasets)).
 
 ---
 
@@ -26,6 +30,9 @@ This release provides:
 | **5-View Conversion & EDA Pipeline** | [R2G2.0-PPA/data_pipeline/README.md](R2G2.0-PPA/data_pipeline/README.md) | Yosys/OpenSTA/OpenROAD extraction, lossless `B -> C/D/E/F` scripts, 10D/15D config guardrails |
 | **11-Task Models & Training Scripts** | [R2G2.0-PPA/models/README.md](R2G2.0-PPA/models/README.md) | 12 GNN/+GT predictors, Decoupled Physics GNN, Dual-Graph Congestion GNN, 4 non-graph baselines |
 | **Configuration & Schema Specs** | [R2G2.0-PPA/configs/](R2G2.0-PPA/configs/) | `config_space_10d.yaml`, `stress_space_15d.yaml`, `tasks_and_views.yaml`, `encode_map.csv` |
+| **Hugging Face Datasets Mirror** | [stomlvforever/R2G_datasets](https://huggingface.co/datasets/stomlvforever/R2G_datasets) | Full `R2G2.0-PPA-Core` (+ Post-GP) and `R2G2.0-PPA-Stress` archives with SHA256 verification |
+| **Hugging Face Pretrained Models** | [stomlvforever/R2G_models](https://huggingface.co/stomlvforever/R2G_models) | Standalone model code & pretrained PyTorch/PyG checkpoints (`.pt`) with inference loader |
+| **MemLab Project Page** | [memlab.njust.edu.cn/project-r2g](https://memlab.njust.edu.cn/project-r2g.html) | Bilingual project overview, publication record & direct laboratory dataset mirror |
 
 ---
 
@@ -98,6 +105,19 @@ python R2G2.0-PPA/datasets/verify_dataset.py --dataset-root ./data/R2G2.0-PPA-Co
 python R2G2.0-PPA/datasets/verify_dataset.py --dataset-root ./data/R2G2.0-PPA-Stress
 ```
 
+Alternatively, download datasets or pretrained checkpoints directly from **Hugging Face** (`pip install -U huggingface_hub`):
+
+```bash
+# Mirror of Core (+ Post-GP) & Stress v2.2 datasets on Hugging Face
+hf download stomlvforever/R2G_datasets --repo-type dataset --local-dir ./R2G_Datasets
+
+# Pretrained PyTorch/PyG model checkpoints & standalone inference loader
+hf download stomlvforever/R2G_models --local-dir ./R2G_models
+python R2G_models/load_model.py \
+  --checkpoint R2G_models/checkpoints/graph/total_area/viewF_rgcn.pt \
+  --design-dir ./data/R2G2.0-PPA-Core/synth_graphs/<design_name>
+```
+
 ### 3. Train Predictors
 
 ```bash
@@ -116,6 +136,25 @@ python R2G2.0-PPA/models/train_postgp_congestion.py \
 # Cross-paradigm non-graph baseline (Strong_GBDT / FiLM_DeepSets / Dilated_1D_ResCNN / Pure_Transformer)
 python R2G2.0-PPA/models/nongraph_baselines.py \
   --dataset-root ./data/R2G2.0-PPA-Core --family Strong_GBDT --task total_wirelength --seed 42
+```
+
+---
+
+## Citation
+
+If you use **R2G** or **R2G2.0-PPA** datasets, code, or pretrained models in your research, please cite:
+
+```bibtex
+@inproceedings{zhou2026r2g,
+  title     = {R2G: A Multi-View Circuit Graph Benchmark Suite from RTL to GDSII},
+  author    = {Zhou, Zewei and Zou, Jiajun and Zhang, Jiajia and Yang, Ao and He, Ruichao and Zhou, Haozheng and Liu, Ao and Liu, Jiawei and Jin, Leilei and Shen, Shan and Sun, Daying},
+  booktitle = {2026 IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)},
+  address   = {Denver, CO, USA},
+  year      = {2026},
+  pages     = {1--10},
+  doi       = {10.1109/CVPR54509.2026.01757},
+  url       = {https://ieeexplore.ieee.org/document/11787046/}
+}
 ```
 
 ---

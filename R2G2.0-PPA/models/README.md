@@ -105,3 +105,19 @@ python R2G2.0-PPA/models/nongraph_baselines.py \
 python R2G2.0-PPA/models/nongraph_baselines.py \
   --dataset-root ./data/R2G2.0-PPA-Core --family Pure_Transformer --task wns --epochs 40 --seed 42
 ```
+
+---
+
+## Pretrained Checkpoints (Hugging Face)
+
+Pretrained PyTorch/PyG checkpoints (`.pt`) compatible with `DecoupledPhysicsSurrogate` and `Unified12ModelSurrogate` are hosted on Hugging Face at [`stomlvforever/R2G_models`](https://huggingface.co/stomlvforever/R2G_models):
+
+```bash
+pip install -U huggingface_hub
+hf download stomlvforever/R2G_models --local-dir ./R2G_models
+
+# Load and run inference with any checkpoint
+python R2G_models/load_model.py \
+  --checkpoint R2G_models/checkpoints/graph/total_area/viewF_rgcn.pt \
+  --design-dir ./data/R2G2.0-PPA-Core/synth_graphs/<design_name>
+```

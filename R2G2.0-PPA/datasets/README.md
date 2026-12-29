@@ -1,6 +1,6 @@
 # R2G2.0-PPA Dual-Edition Datasets & Feature/Label Dictionary
 
-R2G2.0-PPA distributes **two clean, complementary dataset editions** via GitHub Releases ([`r2g2.0-ppa-v1`](https://github.com/ShenShan123/R2G/releases/tag/r2g2.0-ppa-v1)), all compressed with `zstd` into `< 1.9 GiB` parts with end-to-end SHA256 verification.
+R2G2.0-PPA distributes **two clean, complementary dataset editions** via GitHub Releases ([`r2g2.0-ppa-v1`](https://github.com/ShenShan123/R2G/releases/tag/r2g2.0-ppa-v1)) and our official Hugging Face mirror ([`stomlvforever/R2G_datasets`](https://huggingface.co/datasets/stomlvforever/R2G_datasets)), all compressed with `zstd` with end-to-end SHA256 verification.
 
 ---
 
@@ -51,6 +51,15 @@ python R2G2.0-PPA/datasets/download_dataset.py --edition all --include-postgp --
 # Verify extracted directory integrity
 python R2G2.0-PPA/datasets/verify_dataset.py --dataset-root ./data/R2G2.0-PPA-Core --max-designs 20
 python R2G2.0-PPA/datasets/verify_dataset.py --dataset-root ./data/R2G2.0-PPA-Stress --max-designs 20
+```
+
+### Alternative Download via Hugging Face (`stomlvforever/R2G_datasets`)
+
+```bash
+pip install -U huggingface_hub
+hf download stomlvforever/R2G_datasets --repo-type dataset --local-dir ./R2G_Datasets
+cd R2G_Datasets && sha256sum -c --ignore-missing SHA256SUMS.txt
+bash extract_all.sh --edition all --include-postgp --output-dir ./extracted_data
 ```
 
 ### Extracted Directory Layout
